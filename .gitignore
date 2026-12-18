@@ -1,0 +1,13 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local runtime data & secrets
+case-study-translator/.env
+case-study-translator/.cache/
+case-study-translator/data/*.db
+case-study-translator/data/*.db-shm
+case-study-translator/data/*.db-wal
+

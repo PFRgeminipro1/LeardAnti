@@ -15,6 +15,7 @@
 | **บทที่ 5** | [การปรับแต่งโปรเจกต์ (Rules, Skills, Plugins, Hooks, MCP)](docs/05-customization-and-mcp.md) | โครงสร้างโฟลเดอร์ `.agents/`, ลำดับความสำคัญของการโหลด (Priority), การสร้าง Rules/Skills และเชื่อมต่อเครื่องมือภายนอกผ่าน MCP |
 | **บทที่ 6** | [เทคนิคขั้นสูง: Subagents, Automation และ Python SDK](docs/06-advanced-agents-and-sdk.md) | การทำงานขนานด้วย Subagents & `/teamwork`, `/boost`, `/goal`, ตั้งเวลาด้วย `/schedule` และเขียนโค้ดควบคุม Agent ผ่าน Python SDK |
 | **บทที่ 7** | [ตารางสรุปคีย์ลัดและคำสั่งสำคัญ (Cheat Sheet)](docs/07-cheat-sheet.md) | รวมคีย์ลัด IDE, Slash Commands ยอดนิยม, คำสั่ง CLI และลิงก์เอกสารทางการ |
+| **บทที่ 8** | [Case Study: เว็บแอปแปลนิยาย & คอมิก 4 ภาษา + TTS](docs/08-case-study-ai-translator.md) | กรณีศึกษาพร้อมโค้ดรันได้จริง (`case-study-translator/`): แปล ZH/EN/JA/KO → ไทย, OCR วางคำแปลบนภาพ, ประหยัดโทเคน 70–90% และ Rate-Limit Guard |
 
 ---
 

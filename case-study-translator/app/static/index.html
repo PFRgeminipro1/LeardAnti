@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeardAnti Translator Studio — แปลนิยาย & คอมิกประหยัดโทเคน + TTS</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">CASE STUDY</span>
+      <div>
+        <h1>Hybrid Free Novel &amp; Comic Translator</h1>
+        <p>แปลนิยาย &amp; มังงะ/มังฮวา/ม่านฮวา (ZH / EN / JA / KO → ไทย) • ประหยัดโทเคน • อ่านออกเสียง • Rate-Limit Guard</p>
+      </div>
+    </div>
+
+    <div class="controls-inline">
+      <label>
+        ภาษาต้นทาง
+        <select id="srcLangSelect">
+          <option value="ja">ญี่ปุ่น (Japanese)</option>
+          <option value="ko">เกาหลี (Korean)</option>
+          <option value="zh">จีน (Chinese)</option>
+          <option value="en">อังกฤษ (English)</option>
+        </select>
+      </label>
+
+      <label>
+        โหมด AI แปลภาษา
+        <select id="providerSelect">
+          <option value="auto">Auto (Gemini Free → Ollama → Demo)</option>
+          <option value="gemini">Gemini Free Tier API</option>
+          <option value="ollama">Local Ollama (0 Tokens)</option>
+          <option value="demo">Offline Demo Mode (0 Tokens)</option>
+        </select>
+      </label>
+
+      <label>
+        เสียงอ่านไทย (TTS)
+        <select id="voiceSelect">
+          <option value="female">Premwadee (หญิง Neural)</option>
+          <option value="male">Niwat (ชาย Neural)</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="telemetry-bar" id="telemetryBar">
+    <div class="stat-pill">
+      <span class="stat-label">Cache Hits</span>
+      <strong id="statCacheHits">0</strong>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">Tokens ใช้จริง</span>
+      <strong id="statTokensUsed">0</strong>
+    </div>
+    <div class="stat-pill highlight">
+      <span class="stat-label">Tokens ที่ประหยัดได้ (Cache + Batch)</span>
+      <strong id="statTokensSaved">0 (0%)</strong>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">Quota Guard (RPM)</span>
+      <strong id="statRpm">0 / 10</strong>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">สถานะระบบ</span>
+      <strong id="statProviders">กำลังตรวจสอบ...</strong>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="novelTab">1. แปลนิยาย &amp; ฟังเสียงอ่าน (Novel + TTS)</button>
+    <button class="tab-btn" data-tab="comicTab">2. แปลภาพคอมิก (Manga / Manhwa / Manhua)</button>
+    <button class="tab-btn" data-tab="glossaryTab">3. คลังศัพท์ Dynamic Glossary &amp; สถิติ</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: NOVEL -->
+    <section id="novelTab" class="tab-panel active">
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>ต้นฉบับนิยาย (อัปโหลด / ตัวอย่าง / Open URL)</h2>
+            <div class="btn-group">
+              <button class="btn secondary" id="loadNovelSampleBtn">โหลดตัวอย่างตามภาษาที่เลือก</button>
+              <label class="btn secondary file-label">
+                อัปโหลด .txt / .md / .epub
+                <input type="file" id="novelFileInput" accept=".txt,.md,.epub" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div class="open-url-box">
+            <input
+              type="url"
+              id="openUrlInput"
+              placeholder="ดึงจากแหล่งข้อมูลเปิดใน Allowlist เท่านั้น (เช่น https://www.gutenberg.org/...)"
+            />
+            <button class="btn secondary" id="fetchOpenUrlBtn">ดึงข้อมูลตามกติกา robots.txt</button>
+          </div>
+
+          <textarea
+            id="novelInputText"
+            rows="13"
+            placeholder="วางข้อความนิยายภาษาจีน อังกฤษ ญี่ปุ่น หรือเกาหลีที่นี่... (ย่อหน้าที่ซ้ำกันจะใช้ Cache 0 โทเคนอัตโนมัติ)"
+          ></textarea>
+
+          <div class="action-bar">
+            <button class="btn primary" id="translateNovelBtn">แปลนิยายแบบประหยัดโทเคน (Batch + Cache)</button>
+            <span id="novelRunSummary" class="muted-note"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>ผลลัพธ์แปลภาษาไทย &amp; เครื่องเล่นเสียงอ่าน (TTS)</h2>
+            <div class="btn-group">
+              <button class="btn accent" id="playAllTtsBtn" disabled>▶ อ่านออกเสียงต่อเนื่องทุกย่อหน้า</button>
+              <button class="btn secondary" id="stopTtsBtn">⏹ หยุดเสียง</button>
+            </div>
+          </div>
+
+          <audio id="ttsAudioPlayer" controls class="audio-bar"></audio>
+
+          <div id="novelSegmentsList" class="segments-list">
+            <p class="empty-state">กดปุ่ม "โหลดตัวอย่างตามภาษาที่เลือก" แล้วกดแปล เพื่อดูการเทียบย่อหน้าต่อย่อหน้าและการใช้ Cache</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMIC -->
+    <section id="comicTab" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>สตูดิโอแปลภาพคอมิก (OCR → ลบข้อความเดิม → วางภาษาไทย + กดฟังเสียง)</h2>
+          <div class="btn-group">
+            <button class="btn secondary" id="loadComicSampleBtn">สร้าง &amp; แปลหน้าคอมิกตัวอย่างทันที</button>
+            <label class="btn primary file-label">
+              อัปโหลดภาพ (.png/.jpg/.webp) หรือ .zip
+              <input type="file" id="comicFileInput" accept=".png,.jpg,.jpeg,.webp,.zip" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="comic-toolbar">
+          <div class="btn-group">
+            <button class="btn secondary active-toggle" id="viewTranslatedBtn">ดูภาพแปลไทย</button>
+            <button class="btn secondary" id="viewOriginalBtn">ดูภาพต้นฉบับ</button>
+            <a id="downloadComicLink" class="btn secondary" download="translated_comic_th.png">ดาวน์โหลดภาพแปลไทย</a>
+          </div>
+          <span id="comicStatusNote" class="muted-note">รองรับ Local EasyOCR (0 โทเคน) และแก้ไขข้อความแต่ละบอลลูนได้</span>
+        </div>
+
+        <div id="comicPagesNav" class="pages-nav"></div>
+
+        <div class="comic-workspace">
+          <div class="comic-stage">
+            <img id="comicPreviewImg" alt="Comic Page Preview" />
+          </div>
+
+          <div class="bubble-inspector">
+            <h3>รายการบอลลูนคำพูดในหน้านี้</h3>
+            <p class="muted-note">คลิก 🔊 เพื่อฟังเสียงพูดภาษาไทย หรือแก้คำแปลแล้วกด "วาดคำแปลลงภาพใหม่"</p>
+            <div id="comicBubblesList" class="bubbles-list">
+              <p class="empty-state">กดปุ่ม "สร้าง &amp; แปลหน้าคอมิกตัวอย่างทันที" ด้านบนเพื่อทดสอบไปป์ไลน์</p>
+            </div>
+            <button class="btn accent full-width" id="rerenderComicBtn" disabled>วาดคำแปลที่แก้ไขลงภาพใหม่</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GLOSSARY & GUARD -->
+    <section id="glossaryTab" class="tab-panel">
+      <div class="panel-grid">
+        <div class="card">
+          <h2>คลังคำศัพท์เฉพาะเรื่อง (Dynamic Glossary)</h2>
+          <p class="muted-note">
+            ระบบจะคัดเฉพาะคำศัพท์ที่ <strong>ปรากฏอยู่ในย่อหน้านั้นจริง</strong> แนบเข้า Prompt อัตโนมัติ ทำให้ชื่อตัวละคร/วิชาไม่เพี้ยนโดยไม่เปลืองโทเคน
+          </p>
+          <form id="glossaryForm" class="glossary-form">
+            <input type="text" id="glossSourceInput" placeholder="คำต้นฉบับ (เช่น 天魔神功 / 魔王城)" required />
+            <input type="text" id="glossThaiInput" placeholder="คำแปลไทย (เช่น วิชาเทพมารสวรรค์)" required />
+            <input type="text" id="glossNotesInput" placeholder="หมายเหตุ (เช่น ชื่อวิชา / สถานที่)" />
+            <button type="submit" class="btn primary">บันทึกคำศัพท์</button>
+          </form>
+          <div id="glossaryTableWrap" class="glossary-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>หลักการทำงานป้องกันติด Rate Limit &amp; กติกาการใช้งาน</h2>
+          <ul class="guard-list">
+            <li><strong>Per-Segment SHA-256 Cache:</strong> ย่อหน้าหรือคำพูดที่เคยแปลแล้วจะถูกดึงจาก SQLite ทันที (0 โทเคน, 0 API Request)</li>
+            <li><strong>Numbered Batch Packing:</strong> รวมสูงสุด 20 ย่อหน้าต่อการเรียก API 1 ครั้ง ลดจำนวน Request ต่อนาที (RPM) และประหยัด System Prompt Overhead กว่า 85%</li>
+            <li><strong>Dual RPM/TPM Quota Guard + Circuit Breaker:</strong> หน่วงคิวอัตโนมัติก่อนชนเพดาน Free Tier พร้อมทำ Exponential Backoff เมื่อเจอ HTTP 429 และสลับไปใช้ Local Ollama อัตโนมัติ</li>
+            <li><strong>Compliant Ingestion Only:</strong> รองรับไฟล์ของคุณเอง (<code>.txt</code>, <code>.epub</code>, ภาพ/<code>.zip</code>) และแหล่งข้อมูลสาธารณะใน Allowlist ที่อนุญาตตาม <code>robots.txt</code> เท่านั้น ไม่ทำการเจาะระบบป้องกันบอทหรือ DRM</li>
+          </ul>
+          <div id="allowlistDomainsBox" class="allowlist-box"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
